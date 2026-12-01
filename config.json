@@ -1,0 +1,14 @@
+{
+  "urgentné": {
+    "priority": 100,
+    "keywords": ["súrne", "kritické", "okamžite"]
+  },
+  "normálne": {
+    "priority": 25,
+    "keywords": ["ahoj", "otázka", "informácia"]
+  },
+  "spam": {
+    "priority": 0,
+    "keywords": ["reklama", "výhra", "akcia"]
+  }
+}
