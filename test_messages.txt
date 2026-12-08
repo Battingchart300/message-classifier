@@ -8,3 +8,6 @@ Zajtra prídem do práce.
 Nová reklama na produkty.
 Čaká na vás výhra!
 Špeciálna akcia iba dnes.
+Máme problém so serverom.
+V aplikácii je chyba.
+Blíži sa termín odovzdania.
