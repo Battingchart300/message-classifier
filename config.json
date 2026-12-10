@@ -1,18 +1,18 @@
 {
   "urgentné": {
     "priority": 100,
-    "keywords": ["súrne", "kritické", "okamžite"]
+    "keywords": {"súrne": 10, "kritické": 9, "okamžite": 8}
   },
   "normálne": {
     "priority": 25,
-    "keywords": ["ahoj", "otázka", "informácia"]
+    "keywords": {"ahoj": 2, "otázka": 5, "informácia": 4}
   },
   "spam": {
     "priority": 0,
-    "keywords": ["reklama", "výhra", "akcia"]
+    "keywords": {"reklama": 8, "výhra": 10, "akcia": 6}
   },
   "dôležité": {
     "priority": 75,
-    "keywords": ["problém", "chyba", "termín"]
+    "keywords": {"problém": 8, "chyba": 7, "termín": 6}
   }
 }
