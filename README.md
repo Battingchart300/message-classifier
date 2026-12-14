@@ -1,59 +1,50 @@
-# Message Classifier v0.3
+# Message Classifier v0.4
 
 ## Požiadavky
 
-- Python 3.11 alebo novší.
-- Žiadne externé balíky ani internet.
+- Python 3.11+, iba štandardná knižnica, offline.
 
 ## Spustenie
 
 ```bash
-python3 classifier.py "Ahoj, máme problém."
+python3 classifier.py "Súrne, mám otázku a informáciu."
+python3 classifier.py --list
 ```
 
-Výstup:
+Výstup prvého príkazu:
 
 ```text
-Kategória: dôležité
-Skóre: 38.10/100
-Nájdené slová: problém: 8
-```
-
-## Zoznam kategórií
-
-```bash
-python3 classifier.py --list
+Kategória: normálne
+Skóre: 81.82/100
+Nájdené slová: otázku: 5, informáciu: 4
 ```
 
 ## Konfigurácia a skóre
 
-Kategórie, celočíselné priority a slová upravuj v `config.json`.
-Od v0.3 je `keywords` objekt, kde každé slovo má celočíselnú váhu 1–10.
-Celé slová sa porovnávajú bez rozlišovania veľkosti písmen.
-Každé nájdené slovo sa započíta iba raz.
+- `categories`: ľubovoľné kategórie, celočíselné priority a `keywords` s váhami 1–10.
+- `aliases`: voliteľné prepojenie variantu na základné slovo/frázu v rovnakej kategórii; oba musia byť v `keywords` a mať rovnakú váhu. Bez aliasu je každé pravidlo samostatné.
+- Rovnaká skupina aliasov sa započíta iba raz do súčtu aj maxima, ale výstup ukáže všetky nájdené varianty. Zachováva to skóre v0.3 aj pri pridaní prekladov.
+- Surové skóre = súčet váh nájdených aktívnych skupín. Maximum = súčet váh všetkých skupín kategórie.
+- Víťaz = najvyššie normalizované skóre, pri presnej remíze vyššia priorita, potom poradie v konfigurácii.
+- Príklad: normálne = 100 × (5 + 4) / 11 = 81.82; urgentné = 100 × 10 / 27 = 37.04. Vyhrá normálne.
+- Bez zhody: normálne (ak existuje), inak nezaradené, skóre 0.
+- Pôvodný plochý formát konfigurácie v0.3 sa tiež načíta, s predvolenými slovenskými negáciami.
 
-- Surové skóre = súčet váh nájdených slov kategórie.
-- Výstupné skóre = 100 × surové skóre / súčet všetkých platných váh kategórie.
-- Vyhráva najvyššie surové skóre, pri remíze vyššia priorita,
-  potom prvá kategória v konfigurácii.
-- Výstup zobrazuje normalizované skóre a slová víťaznej kategórie.
-- Bez zhody: `normálne`, ak existuje, inak `nezaradené`; skóre 0.
+## Jazyky, frázy a negácie
 
-Príklad: pri správe "Ahoj, máme problém." má kategória `dôležité`
-surové skóre 8, kategória `normálne` 2. Vyhrá `dôležité`.
-Jej maximum je 8 + 7 + 6 = 21. Výstupné skóre = 100 × 8 / 21 = 38.10
-(po zaokrúhlení na dve desatinné miesta).
+- SK/CZ/EN sa porovnávajú naraz, bez detekcie jazyka.
+- Celé slová a súvislé frázy, bez rozlišovania veľkosti písmen; diakritika sa zachováva. Tvary slov treba pridať ručne.
+- Napríklad `right now` je fráza. Ďalšiu frázu, napr. `nie je súrne`, možno pridať do `keywords` s váhou.
+- Najdlhšia zhodná negácia na danej pozícii zablokuje začiatok kľúčového slova alebo frázy v troch nasledujúcich slovách. Bodka, otáznik, výkričník, bodkočiarka, dvojbodka a nový riadok ukončia rozsah; čiarka nie.
+- Explicitná fráza začínajúca negáciou môže byť samostatným pravidlom (napr. v normálne). Predvolene taká fráza nemá váhu a negovaná správa bez ďalšej zhody má skóre 0.
+- Opakovanie nezvyšuje skóre. Ak je iný výskyt toho istého slova mimo negácie, započíta sa.
+- Ide o jednoduchú heuristiku, nie plnohodnotnú analýzu kontextu.
 
-Varovania sa vypisujú na stderr:
-- Chýbajúca alebo neplatná priorita: použije sa 0.
-- Prázdny alebo neplatný objekt keywords: kategória nemá zhody.
-- Duplicitné slovo vo viacerých kategóriách: zostane v oboch.
-- Duplicitný tvar v jednej kategórii: použije sa prvý platný.
-- Neplatná kategória, slovo alebo váha: preskočí sa.
+## Validácia
 
-Nečitateľný alebo poškodený JSON ukončí program s chybou bez tracebacku.
+Varovania idú na stderr. Chýbajúca/neplatná priorita = 0, prázdne keywords = bez zhody. Neplatné slová, váhy a duplicitné normalizované slová v kategórii sa preskočia. Duplicitné slová medzi kategóriami zostanú v oboch. Neplatný alias sa ignoruje a slovo zostáva samostatné. Neplatné negácie sa preskočia; neplatný zoznam nahradí predvolený. Poškodený JSON alebo nečitateľný súbor skončí kontrolovanou chybou.
 
-## Testovacie správy
+## Testovanie
 
 ```bash
 while IFS= read -r message; do
@@ -61,8 +52,6 @@ while IFS= read -r message; do
 done < test_messages.txt
 ```
 
-Očakávané poradie: 3 urgentné, 4 normálne, 3 spam, 3 dôležité, 3 spam.
-Posledné tri správy: vo v0.2 by vyhrali urgentné, dôležité a normálne;
-vo v0.3 všetky vyhrá spam vďaka vyššiemu súčtu váh.
+Očakávané poradie: 3 urgentné, 4 normálne, 3 spam, 3 dôležité, 3 spam, 3 normálne, urgentné, dôležité, spam, normálne. Spolu 23 správ.
 
 Made by PTS6845 — https://battingchart300.github.io

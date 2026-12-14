@@ -1,18 +1,50 @@
 {
-  "urgentné": {
-    "priority": 100,
-    "keywords": {"súrne": 10, "kritické": 9, "okamžite": 8}
-  },
-  "normálne": {
-    "priority": 25,
-    "keywords": {"ahoj": 2, "otázka": 5, "informácia": 4}
-  },
-  "spam": {
-    "priority": 0,
-    "keywords": {"reklama": 8, "výhra": 10, "akcia": 6}
-  },
-  "dôležité": {
-    "priority": 75,
-    "keywords": {"problém": 8, "chyba": 7, "termín": 6}
+  "negations": ["nie", "nie je", "žiadny", "bez", "nikdy", "není", "není to", "žádný", "not", "is not", "no", "without", "never"],
+  "categories": {
+    "urgentné": {
+      "priority": 100,
+      "keywords": {
+        "súrne": 10, "naléhavé": 10, "urgent": 10,
+        "kritické": 9, "critical": 9,
+        "okamžite": 8, "ihned": 8, "immediately": 8, "right now": 8
+      },
+      "aliases": {
+        "naléhavé": "súrne", "urgent": "súrne", "critical": "kritické",
+        "ihned": "okamžite", "immediately": "okamžite", "right now": "okamžite"
+      }
+    },
+    "normálne": {
+      "priority": 25,
+      "keywords": {
+        "ahoj": 2, "hello": 2,
+        "otázka": 5, "otázku": 5, "dotaz": 5, "question": 5,
+        "informácia": 4, "informáciu": 4, "informace": 4, "information": 4
+      },
+      "aliases": {
+        "hello": "ahoj", "otázku": "otázka", "dotaz": "otázka", "question": "otázka",
+        "informáciu": "informácia", "informace": "informácia", "information": "informácia"
+      }
+    },
+    "spam": {
+      "priority": 0,
+      "keywords": {
+        "reklama": 8, "advertisement": 8,
+        "výhra": 10, "prize": 10,
+        "akcia": 6, "akce": 6, "promotion": 6
+      },
+      "aliases": {
+        "advertisement": "reklama", "prize": "výhra",
+        "akce": "akcia", "promotion": "akcia"
+      }
+    },
+    "dôležité": {
+      "priority": 75,
+      "keywords": {
+        "problém": 8, "problem": 8,
+        "chyba": 7, "error": 7,
+        "termín": 6, "deadline": 6
+      },
+      "aliases": {"problem": "problém", "error": "chyba", "deadline": "termín"}
+    }
   }
 }
