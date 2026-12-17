@@ -1,4 +1,4 @@
-# Message Classifier v0.4
+# Message Classifier v0.5
 
 ## Požiadavky
 
@@ -53,5 +53,40 @@ done < test_messages.txt
 ```
 
 Očakávané poradie: 3 urgentné, 4 normálne, 3 spam, 3 dôležité, 3 spam, 3 normálne, urgentné, dôležité, spam, normálne. Spolu 23 správ.
+
+## Aho–Corasick (v0.5)
+
+- Vlastný automat nad tokenmi (celými slovami), trie a zlyhávacie odkazy.
+- Príklad: vzory `right now`, `now` a `right` v správe `RIGHT NOW`
+  automat nájde v jednom prechode, vrátane prekrývajúcich sa zhôd.
+- Negácia, aliasy, skórovanie a poradie výstupu sú nezmenené.
+- Vyhľadávanie po zostavení automatu: O(n + z), kde n je počet
+  tokenov a z počet zhôd; nejde o zložitosť celého klasifikátora.
+- Pri hromadnej klasifikácii použi jednu inštanciu `Classifier(config)`
+  a jej metódu `classify(message)`. Po zmene configu zostav novú inštanciu.
+- Pôvodná funkcia `classify(message, config)` je naďalej dostupná.
+
+## Benchmark a regresia
+
+```bash
+python3 benchmark.py
+```
+
+Referenčný algoritmus v0.4 je súčasťou benchmark.py. Skript porovná
+23 pôvodných správ a potom 100 000 náhodných správ (seed 42, 5–15 slov).
+Porovnáva kategóriu, skóre, nájdené slová, váhy aj poradie výstupu.
+Čas generovania dát, porovnávania výsledkov a zostavenia automatu
+nie je zahrnutý v čase klasifikácie; zostavenie sa meria samostatne.
+
+Namerané výsledky (Python 3.13.5, AMD EPYC 9V74, kontajner):
+
+| Verzia | Čas | Správy/s |
+|---|---:|---:|
+| v0.4 | 9.121 s | 10 964 |
+| v0.5 | 2.784 s | 35 915 |
+
+- Zrýchlenie: 3.28×; zostavenie automatu: 0.000058 s.
+- Regresia: 23/23; zhoda benchmarku: 100 000/100 000.
+- Ide o jedno meranie, nie garantovaný výkon na Intel N95 ani vo VirtualBoxe.
 
 Made by PTS6845 — https://battingchart300.github.io

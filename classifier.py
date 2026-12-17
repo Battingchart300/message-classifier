@@ -3,6 +3,7 @@ import json
 import re
 import sys
 import unicodedata
+from collections import deque
 from fractions import Fraction
 from pathlib import Path
 
@@ -116,33 +117,87 @@ def negated_positions(words, negations):
     return blocked
 
 
+class AhoCorasick:
+    def __init__(self, patterns):
+        self.edges = [{}]
+        self.fail = [0]
+        self.outputs = [[]]
+        for pattern, category, word in patterns:
+            node = 0
+            for token in pattern:
+                if token not in self.edges[node]:
+                    self.edges[node][token] = len(self.edges)
+                    self.edges.append({})
+                    self.fail.append(0)
+                    self.outputs.append([])
+                node = self.edges[node][token]
+            self.outputs[node].append((len(pattern), category, word))
+
+        queue = deque(self.edges[0].values())
+        while queue:
+            node = queue.popleft()
+            for token, child in self.edges[node].items():
+                queue.append(child)
+                fallback = self.fail[node]
+                while fallback and token not in self.edges[fallback]:
+                    fallback = self.fail[fallback]
+                self.fail[child] = self.edges[fallback].get(token, 0)
+                self.outputs[child].extend(self.outputs[self.fail[child]])
+
+    def search(self, words):
+        node = 0
+        for end, token in enumerate(words):
+            while node and token not in self.edges[node]:
+                node = self.fail[node]
+            node = self.edges[node].get(token, 0)
+            for length, category, word in self.outputs[node]:
+                yield end - length + 1, category, word
+
+
+class Classifier:
+    def __init__(self, config):
+        self.categories = config["categories"]
+        self.negations = config["negations"]
+        self.order = {c: i for i, c in enumerate(self.categories)}
+        self.maximum = {
+            c: sum(r["keywords"][g] for g in set(r["groups"].values()))
+            for c, r in self.categories.items()
+        }
+        self.automaton = AhoCorasick(
+            (tokenize(word), category, word)
+            for category, rules in self.categories.items()
+            for word in rules["keywords"]
+        )
+
+    def classify(self, message):
+        hits = {}
+        for part in re.split(r"[.!?;:\n]+", message):
+            words = tokenize(part)
+            blocked = negated_positions(words, self.negations)
+            for start, category, word in self.automaton.search(words):
+                if start not in blocked:
+                    hits.setdefault(category, set()).add(word)
+
+        if not hits:
+            return ("normálne" if "normálne" in self.categories else "nezaradené"), 0.0, {}
+
+        def rank(category):
+            rules = self.categories[category]
+            groups = {rules["groups"][word] for word in hits[category]}
+            raw = sum(rules["keywords"][g] for g in groups)
+            return (Fraction(100 * raw, self.maximum[category]),
+                    rules["priority"], -self.order[category])
+
+        winner = max(hits, key=rank)
+        found = {word: weight for word, weight in self.categories[winner]["keywords"].items()
+                 if word in hits[winner]}
+        return winner, float(rank(winner)[0]), found
+
+
 def classify(message, config):
-    sentences = [tokenize(part) for part in re.split(r"[.!?;:\n]+", message)]
-    contexts = [(words, negated_positions(words, config["negations"])) for words in sentences]
-    categories = config["categories"]
-    matches = []
-
-    for category, rules in categories.items():
-        keywords = rules["keywords"]
-        groups = rules["groups"]
-        found = {}
-        for word, weight in keywords.items():
-            pattern = tokenize(word)
-            if any(i not in blocked and words[i:i + len(pattern)] == pattern
-                   for words, blocked in contexts
-                   for i in range(len(words) - len(pattern) + 1)):
-                found[word] = weight
-
-        if found:
-            raw = sum(keywords[group] for group in {groups[word] for word in found})
-            maximum = sum(keywords[group] for group in set(groups.values()))
-            score = Fraction(100 * raw, maximum)
-            matches.append((category, score, rules["priority"], found))
-
-    if not matches:
-        return ("normálne" if "normálne" in categories else "nezaradené"), 0.0, {}
-    category, score, _, found = max(matches, key=lambda match: (match[1], match[2]))
-    return category, float(score), found
+    # Pri hromadnom spracovaní použi jednu inštanciu Classifier.
+    engine = config if isinstance(config, Classifier) else Classifier(config)
+    return engine.classify(message)
 
 
 def format_words(words):
@@ -159,7 +214,7 @@ def list_categories(config):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Klasifikátor správ v0.4")
+    parser = argparse.ArgumentParser(description="Klasifikátor správ v0.5")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("message", nargs="?", help="Text jednej správy")
     group.add_argument("--list", action="store_true", help="Zoznam kategórií a váh")
