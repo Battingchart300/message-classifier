@@ -1,5 +1,7 @@
 # Message Classifier v0.5
 
+![version](https://img.shields.io/badge/version-0.5-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![offline](https://img.shields.io/badge/offline-yes-lightgrey)
+
 ## Požiadavky
 
 - Python 3.11+, iba štandardná knižnica, offline.
@@ -90,3 +92,13 @@ Namerané výsledky (Python 3.13.5, AMD EPYC 9V74, kontajner):
 - Ide o jedno meranie, nie garantovaný výkon na Intel N95 ani vo VirtualBoxe.
 
 Made by PTS6845 — https://battingchart300.github.io
+
+## Why this exists
+
+Built as MIT OpenCourseWare self-study practice (6-3): a keyword message classifier (urgent / normal / spam) in pure Python with zero external dependencies. Each version adds one real algorithm or data structure instead of a new feature for its own sake.
+
+**Design choices:** standard library only, offline, deterministic rules instead of an ML model — every decision can be explained by the keyword that triggered it.
+
+**Hardest part:** matching many keywords fast without scanning the text once per keyword. v0.5 solves it with the Aho–Corasick algorithm, one pass over the text for all patterns.
+
+Made by PTS6845 — https://battingchart300.github.io/
